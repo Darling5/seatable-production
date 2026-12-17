@@ -4,6 +4,29 @@
 > 当时的设计决策与踩坑细节，先看这里。日常操作无需通读。
 
 
+### v2.2.0（2026-12-17）
+> **macOS 微信 4.x 本地库读取**：为 macOS 补 `wx/wa_db_macos.py` 引擎，复用
+> [fangtimmy/wechat4-db-decrypt](https://github.com/fangtimmy/wechat4-db-decrypt) 的
+> 密钥与解密产物（调试副本拦 CommonCrypto → 24 库解密 → `decrypted/`），
+> `wechat_intake` / `wxwatch` 在 `darwin` 上自动切换；文档 `docs/wechat-macos.md`；
+> 离线回归 `tests/test_wx_macos.py`。
+
+- **为什么不在 `wa_db.py` 里加分支**：Windows 版 2525 行围绕 `ctypes`/`wintypes`/
+  `OpenProcess`/`ReadProcessMemory` 与 `Weixin.exe` 进程内存扫描组织，macOS 既无对应
+  进程入口也无 `weixin.dll` 特征码；而且 macOS 密钥是外部工具一次性抓取后离线解密，
+  生命周期与 Windows「随微信在线实时取」不同。单独模块 + `_load_wx4` 平台分流最清晰，
+  Windows 路径零回归。
+- **接口对齐**：`get_groups` 结构沿用 `username/name/owner/member_count/members`
+  （`members` 含 `username/nick_name/remark/is_owner`），`get_messages` 降序 / `get_new_messages` 升序
+  按 `sort_seq`，消息字典字段 `local_id/type/sender_id/sender_username/create_time/content/sort_seq`
+  与 `wa_db` 相同；`_db_files` / `_keys` 仅用于让 `doctor` 的「N 个库，已解密 N 个」正常显示。
+- **踩坑**：macOS 解密库的 `message_content` 为 zstd 帧（`WCDB_CT_message_content=4`），
+  需 `zstandard`；缺失时不输出乱码而是留空（`doctor` 标注 `zstd：缺失`）。
+  外部工具 venv 里的 `zstandard` 二进制绑定其自身 Python 版本，跨解释器不可直接借用，
+  应在运行 seatable 的解释器安装（`_load_zstd` 仍会尝试把工具 venv 的 site-packages 加入搜索路径作兜底）。
+- **自检实测**：真实解密库上 `doctor` 识别账号、24 个库、371 个群；`wechat_intake._load_wx4()`
+  返回 `MacWeChatDB` 且 doctor 通过；`tests/test_wx_macos.py` 全部通过。
+
 ### v2.1.5（2026-10-11）
 > **第二大脑架构审计：10 条缺陷全部修复 + 一处跨层接缝漂移**。
 > 起因是「RTK⇒北斗」那条错 —— 它的**形状**不是「算错了」，而是

@@ -383,7 +383,7 @@ seatable-production/
 │                               alerts · daily_brief · business_loop · loop_sync · notify
 ├── cockpit/                    驾驶舱：cockpit · server · autostart · build_share · publish
 ├── wx/                         微信域：wechat_intake · wxmatch · wxwatch · wxmedia ·
-│                               wx_watchlist · wa_db · wecom_push · wx_dispatch
+│                               wx_watchlist · wa_db · wa_db_macos · wecom_push · wx_dispatch
 ├── sync/                       seatable_sync · partdb_sync · backfill_seatable · sync_expert
 ├── tools/                      deploy · setup · doctor · passwords · seed_demo · audit_wx_coverage
 ├── automations/                WorkBuddy 自动化桥（bridge/ + prompt 模板）
@@ -449,6 +449,8 @@ python wx/wechat_intake.py approve WX20260821-001
 > 自检通过的标准输出是 `数据库：19 个，已解密 19 个`，而不是任何 `[!]`。
 >
 > ⚠️ **微信 4.x 用户不要用 win-wechat-summary 类工具**：它们靠 `psutil` 精确匹配进程名 `WeChat.exe`，而 4.x 主程序已改名 `Weixin.exe`，必然报「未检测到微信进程」；其内置 PyWxDump 偏移表也只支持到 3.9.12.55。引擎A 直读 4.x `db_storage` 是唯一可行路径。
+>
+> 🍎 **macOS 上同一套命令照样能用**：macOS 无法照搬 Windows 的进程内存取密钥，改走 [`docs/wechat-macos.md`](docs/wechat-macos.md) 的路径 —— 用 `fangtimmy/wechat4-db-decrypt` 的调试副本抓一次密钥 → 解密只读副本到 `decrypted/` → `wx/wa_db_macos.py` 提供与 `wa_db.WeChatDB` 同接口的读取层（`wechat_intake` / `wxwatch` 在 `darwin` 上自动切换，无需改上层命令）。
 
 </details>
 
@@ -752,7 +754,7 @@ python tools/passwords.py show  # 查看当前口令（仅本地 / 私聊）
 | 能力 | 额外依赖 |
 |---|---|
 | 读 SeaTable / PartDB / 代理商 API | `requests`（已在 `requirements.txt`） |
-| 微信 4.x 本地库与图片解密 | `cryptography` |
+| 微信 4.x 本地库与图片解密 | `cryptography`（macOS 走 `wa_db_macos`，另需 `zstandard`，见 [docs/wechat-macos.md](docs/wechat-macos.md)） |
 | 微信图片 OCR | `rapidocr_onnxruntime`（本机在 `C:\Python311`） |
 | 生成采购订单 PDF | `reportlab` |
 

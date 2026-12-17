@@ -229,7 +229,11 @@ def _load_wx4():
     if _WX4 is not None:
         return _WX4
     try:
-        import wa_db  # noqa: E402 — wa_db.py 已并入本目录 wx/
+        if sys.platform == "darwin":
+            # macOS：读取 wechat4-db-decrypt 已解密副本（见 wa_db_macos.py / docs/wechat-macos.md）
+            import wa_db_macos as wa_db  # noqa: E402
+        else:
+            import wa_db  # noqa: E402 — wa_db.py 已并入本目录 wx/
     except Exception as e:
         print("[warn] 引擎A(wechatauto)加载失败：%s" % e)
         return None
@@ -246,7 +250,7 @@ def _load_wx4():
                 master = json.load(f).get("master_key")
         except Exception:
             master = None
-    if master:
+    if master and sys.platform != "darwin":
         kwargs["master_key"] = master
     # keys.json 缓存放 data 目录（默认在 temp，重启易丢）
     kwargs["workdir"] = os.path.join(INTAKE_DIR, "wx4_work")
