@@ -249,7 +249,10 @@ def cmd_watch():
     if not wdb:
         print("[skip] 引擎A不可用（微信4.x未登录）", flush=True)
         return
-    from wa_db import Listener  # noqa: E402 — wa_db.py 已并入本目录 wx/
+    if sys.platform == "darwin":
+        from wa_db_macos import Listener  # noqa: E402 — macOS 轮询监听器
+    else:
+        from wa_db import Listener  # noqa: E402 — wa_db.py 已并入本目录 wx/
     cfg = wi._wechat_cfg()
     watch = cfg.get("watch_groups") or []
     groups = wdb.get_groups()

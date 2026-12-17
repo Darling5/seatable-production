@@ -7,6 +7,30 @@
 
 ---
 
+## [v2.2.0] — 2026-12-17
+
+> **主题**：微信情报在 **macOS** 上可用 —— Windows 的 `wx/wa_db.py` 靠读 `Weixin.exe` 进程内存拿密钥，
+> macOS 受平台保护无法照搬；补一条「外部工具抓一次密钥 → 解密只读副本 → 同接口引擎读取」的路径，
+> 上层 `wechat_intake` / `wxwatch` 命令不变。
+
+### ✨ 新增 · macOS 微信 4.x 本地库读取
+
+- **新引擎 `wx/wa_db_macos.py`**：适配 [fangtimmy/wechat4-db-decrypt](https://github.com/fangtimmy/wechat4-db-decrypt)
+  的解密产物（`decrypted/`），提供 `WeChatDB` 同接口的常用读取方法
+  （`get_groups` / `get_messages` / `get_new_messages` / `get_nickname` / `get_sessions`）与
+  轮询版 `Listener`；可选在初始化时调用外部工具刷新解密副本。
+- **平台自动分流**：`wx/wechat_intake.py::_load_wx4` 在 `darwin` 上改用 `wa_db_macos`；
+  `wx/wxwatch.py::cmd_watch` 的 `Listener` 同步切换。`python wx/wechat_intake.py doctor|groups|pull`
+  与 `python wx/wxwatch.py once|watch` 的用法不变。
+- **文档 `docs/wechat-macos.md`**：为什么 macOS 要单开路径、首次「`prepare → hunt`（手机扫码一次）
+  `→ map → decrypt`」步骤、密钥轮换场景、敏感数据边界与排查表。
+- **离线回归 `tests/test_wx_macos.py`**：临时目录造最小解密库（联系人/群/会话/消息/发送者映射/监听水位），
+  验证群成员、昵称（备注优先）、消息排序与类型、发送者、新消息增量、监听回调；不碰真实微信、不依赖外部工具。
+
+> 仅覆盖 windows 版中情报/哨兵用到的读取接口；图片解密（`wxmedia`）等 Windows 专有扩展未迁移。
+
+---
+
 ## [v2.1.5] — 2026-10-11
 
 > **主题**：第二大脑**架构审计** —— 顺手查出并修掉 **10 条同类缺陷 + 1 处跨层接缝漂移**。
